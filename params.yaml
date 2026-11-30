@@ -1,0 +1,9 @@
+data_ingestion:
+  test_size: 0.4
+
+feature_engg:
+  max_features: 500
+
+model_building:
+  n_estimators: 80
+  learning_rate: 0.2

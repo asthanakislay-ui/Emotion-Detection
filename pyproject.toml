@@ -1,0 +1,32 @@
+[build-system]
+requires = ["flit_core >=3.2,<4"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "emotion_detection"
+version = "0.0.1"
+description = "This is a MLOps learning project using cookicutter template."
+authors = [
+  { name = "Kislay Asthana" },
+]
+
+readme = "README.md"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    
+]
+requires-python = "~=3.10.0"
+
+
+[tool.ruff]
+line-length = 99
+src = ["emotion_detection"]
+include = ["pyproject.toml", "emotion_detection/**/*.py"]
+
+[tool.ruff.lint]
+extend-select = ["I"]  # Add import sorting
+
+[tool.ruff.lint.isort]
+known-first-party = ["emotion_detection"]
+force-sort-within-sections = true
+
