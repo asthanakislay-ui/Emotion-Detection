@@ -1,24 +1,19 @@
 from pathlib import Path
 from loguru import logger
-from tqdm import tqdm
-import typer
 import pandas as pd
-import numpy as np
 import yaml
 from sklearn.feature_extraction.text import CountVectorizer
-
-logger = logging.getLogger(__name__)
 
 DATA_PATH_PROCESSED: str = "data/processed"
 DATA_PATH_FEATURES: str = "data/features"
 
 
-def load_params():
-    """Load max_features from params.yaml."""
+def load_params(params_path: str = "params.yaml"):
     try:
-        params = yaml.safe_load(open("params.yaml", "r"))
+        with open(params_path, "r", encoding="utf-8") as f:
+            params = yaml.safe_load(f)
     except FileNotFoundError as exc:
-        raise Exception("params.yaml not found") from exc
+        raise Exception(f"params.yaml not found at {params_path}") from exc
     except yaml.YAMLError as exc:
         raise Exception(f"Invalid YAML in params.yaml: {exc}") from exc
 
@@ -37,7 +32,19 @@ def load_processed_data(output_dir: str = DATA_PATH_PROCESSED):
         raise Exception(f"Input CSV not found at {train_path}: {exc}") from exc
     except Exception as exc:
         raise Exception(f"Failed to read processed CSV files: {exc}") from exc
-    return train_data, test_data
+
+    # Filter to only happiness and sadness (binary classification like the demo)
+    try:
+        filtered = train_data[train_data["sentiment"].isin(["happiness", "sadness"])].copy()
+        filtered_test = test_data[test_data["sentiment"].isin(["happiness", "sadness"])].copy()
+    except KeyError as exc:
+        raise Exception(f"Column 'sentiment' missing during filtering: {exc}") from exc
+
+    # Label-encode: happiness=1, sadness=0
+    filtered["sentiment"] = filtered["sentiment"].replace({"happiness": 1, "sadness": 0})
+    filtered_test["sentiment"] = filtered_test["sentiment"].replace({"happiness": 1, "sadness": 0})
+
+    return filtered, filtered_test
 
 
 def apply_bag_of_words(train, test, vectorizer):
@@ -59,10 +66,25 @@ def apply_bag_of_words(train, test, vectorizer):
 
 
 def save_features(train_df, test_df, output_dir: str = DATA_PATH_FEATURES):
+    import os
     os.makedirs(output_dir, exist_ok=True)
     train_df.to_csv(os.path.join(output_dir, "train_bow.csv"), index=False)
     test_df.to_csv(os.path.join(output_dir, "test_bow.csv"), index=False)
 
 
+def main():
+    max_features = load_params()
+    logger.info("Loaded max_features=%s from params.yaml", max_features)
+
+    train_data, test_data = load_processed_data()
+    logger.info("Loaded processed data with %d rows each", len(train_data), len(test_data))
+
+    vectorizer = CountVectorizer(max_features=max_features)
+    train_df, test_df = apply_bag_of_words(train_data, test_data, vectorizer)
+    save_features(train_df, test_df)
+
+    logger.info("Feature engineering completed successfully")
+
+
 if __name__ == "__main__":
-    pass
+    main()

@@ -1,8 +1,6 @@
+import logging
 from pathlib import Path
 from loguru import logger
-from tqdm import tqdm
-import typer
-
 import numpy as np
 import pandas as pd
 import joblib
@@ -12,7 +10,7 @@ import yaml
 
 logger = logging.getLogger(__name__)
 
-DATA_PATH_MODEL: str = "model"
+DATA_PATH_MODEL: str = "models"
 DATA_PATH_FEATURES: str = "data/features"
 
 
@@ -30,7 +28,7 @@ def load_params(params_path: str = "params.yaml"):
     return params["model_building"]
 
 
-def load_processed_data(output_dir: str = DATA_PATH_MODEL):
+def load_processed_data(output_dir: str = DATA_PATH_FEATURES):
     train_path = Path(output_dir) / "train_bow.csv"
     test_path = Path(output_dir) / "test_bow.csv"
     try:
@@ -67,5 +65,24 @@ def save_model(model, output_dir: str = DATA_PATH_MODEL):
         raise Exception(f"Failed to save model: {exc}")
 
 
+import os
 if __name__ == "__main__":
-    pass
+    params = load_params()
+    logger.info("Loaded params: n_estimators=%s, learning_rate=%s",
+                 params.get("n_estimators"), params.get("learning_rate"))
+
+    train_data, test_data = load_processed_data(DATA_PATH_FEATURES)
+    X_train = train_data.iloc[:, :-1].values
+    y_train = train_data.iloc[:, -1].values
+    X_test = test_data.iloc[:, :-1].values
+    y_test = test_data.iloc[:, -1].values
+
+    logger.info("Training data shape: X=%s, y=%s", X_train.shape, y_train.shape)
+    logger.info("y_train unique: %s", np.unique(y_train))
+
+    model = GradientBoostingClassifier(n_estimators=params.get("n_estimators", 100),
+                                        learning_rate=params.get("learning_rate", 0.1))
+    train_model(model, X_train, y_train, X_test, y_test)
+
+    save_model(model, DATA_PATH_MODEL)
+    logger.info("Model built successfully")

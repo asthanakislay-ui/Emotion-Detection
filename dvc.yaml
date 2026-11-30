@@ -1,29 +1,46 @@
 stages:
-  - name: data_ingestion
+  data_ingestion:
     cmd: python emotion_detection/dataset.py
-    deps: []
-    outs: [data/raw]
-    params: [data_ingestion.test_size]
+    deps:
+    - emotion_detection/dataset.py
+    outs:
+    - data/raw
+    params:
+    - data_ingestion.test_size
 
-  - name: data_preprocessing
+  data_preprocessing:
     cmd: python emotion_detection/data_preprocessing.py
-    deps: [emotion_detection/dataset.py, data/raw]
-    outs: [data/processed]
-    params: []
+    deps:
+    - emotion_detection/dataset.py
+    - data/raw
+    outs:
+    - data/processed
 
-  - name: feature_engg
+  feature_engg:
     cmd: python emotion_detection/feature_engg.py
-    deps: [data/processed, emotion_detection/feature_engg.py]
-    outs: [data/features]
-    params: [feature_engg.max_features]
+    deps:
+    - data/processed
+    - emotion_detection/feature_engg.py
+    outs:
+    - data/features
+    params:
+    - feature_engg.max_features
 
-  - name: model_building
+  model_building:
     cmd: python emotion_detection/modeling/train.py
-    deps: [data/features, emotion_detection/modeling/train.py]
-    outs: [models/model.pkl]
-    params: [model_building.n_estimators, model_building.learning_rate]
+    deps:
+    - data/features
+    - emotion_detection/modeling/train.py
+    outs:
+    - models/model.pkl
+    params:
+    - model_building.n_estimators
+    - model_building.learning_rate
 
-  - name: model_eval
+  model_eval:
     cmd: python emotion_detection/modeling/predict.py
-    deps: [models/model.pkl, emotion_detection/modeling/predict.py]
-    metrics: [metrics.json]
+    deps:
+    - models/model.pkl
+    - emotion_detection/modeling/predict.py
+    metrics:
+    - metrics.json

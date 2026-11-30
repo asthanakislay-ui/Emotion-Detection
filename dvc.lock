@@ -1,0 +1,94 @@
+schema: '2.0'
+stages:
+  data_ingestion:
+    cmd: python emotion_detection/dataset.py
+    deps:
+    - path: emotion_detection/dataset.py
+      hash: md5
+      md5: 2f84329936bb901e995b36680b9cce10
+      size: 2728
+    params:
+      params.yaml:
+        data_ingestion.test_size: 0.4
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: 106c38725190ad2e4bab6fa291b592a8.dir
+      size: 827973
+      nfiles: 2
+  data_preprocessing:
+    cmd: python emotion_detection/data_preprocessing.py
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 106c38725190ad2e4bab6fa291b592a8.dir
+      size: 827973
+      nfiles: 2
+    - path: emotion_detection/dataset.py
+      hash: md5
+      md5: 2f84329936bb901e995b36680b9cce10
+      size: 2728
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 7418573dc91beacf728b2ba2127309df.dir
+      size: 827973
+      nfiles: 2
+  feature_engg:
+    cmd: python emotion_detection/feature_engg.py
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: 7418573dc91beacf728b2ba2127309df.dir
+      size: 827973
+      nfiles: 2
+    - path: emotion_detection/feature_engg.py
+      hash: md5
+      md5: e5a7bc267c924abc45844abb273931bc
+      size: 2756
+    params:
+      params.yaml:
+        feature_engg.max_features: 500
+    outs:
+    - path: data/features
+      hash: md5
+      md5: 160e874108e526e3e43b96f711fb17bf.dir
+      size: 10416916
+      nfiles: 2
+  model_building:
+    cmd: python emotion_detection/modeling/train.py
+    deps:
+    - path: data/features
+      hash: md5
+      md5: 160e874108e526e3e43b96f711fb17bf.dir
+      size: 10416916
+      nfiles: 2
+    - path: emotion_detection/modeling/train.py
+      hash: md5
+      md5: 49d1e2771e7137f7523af87c79b48462
+      size: 3085
+    params:
+      params.yaml:
+        model_building.learning_rate: 0.2
+        model_building.n_estimators: 80
+    outs:
+    - path: models/model.pkl
+      hash: md5
+      md5: f523a47887d4fb905d396f61497fbf8c
+      size: 107260
+  model_eval:
+    cmd: python emotion_detection/modeling/predict.py
+    deps:
+    - path: emotion_detection/modeling/predict.py
+      hash: md5
+      md5: ab5f5bf91314bb525a9f997e672d2fd4
+      size: 2170
+    - path: models/model.pkl
+      hash: md5
+      md5: f523a47887d4fb905d396f61497fbf8c
+      size: 107260
+    outs:
+    - path: metrics.json
+      hash: md5
+      md5: aa2d3b2f205b595fa9b70be1e4ea769f
+      size: 144
