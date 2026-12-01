@@ -2,7 +2,7 @@ from pathlib import Path
 from loguru import logger
 import pandas as pd
 import yaml
-from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.feature_extraction.text import TfidfVectorizer
 
 DATA_PATH_PROCESSED: str = "data/processed"
 DATA_PATH_FEATURES: str = "data/features"
@@ -35,19 +35,19 @@ def load_processed_data(output_dir: str = DATA_PATH_PROCESSED):
     return train_data, test_data
 
 
-def apply_bag_of_words(train, test, vectorizer):
+def apply_Tfidf(train, test, vectorizer):
     X_train = train["content"].fillna("").values
     y_train = train["sentiment"].values
     X_test = test["content"].fillna("").values
     y_test = test["sentiment"].values
 
-    X_train_bow = vectorizer.fit_transform(X_train)
-    X_test_bow = vectorizer.transform(X_test)
+    X_train_Tfidf = vectorizer.fit_transform(X_train)
+    X_test_Tfidf = vectorizer.transform(X_test)
 
-    train_df = pd.DataFrame(X_train_bow.toarray(), columns=[f"feature_{i}" for i in range(X_train_bow.shape[1])])
+    train_df = pd.DataFrame(X_train_Tfidf.toarray(), columns=[f"Tfidf_{i}" for i in range(X_train_Tfidf.shape[1])])
     train_df["label"] = y_train
 
-    test_df = pd.DataFrame(X_test_bow.toarray(), columns=[f"feature_{i}" for i in range(X_test_bow.shape[1])])
+    test_df = pd.DataFrame(X_test_Tfidf.toarray(), columns=[f"Tfidf_{i}" for i in range(X_test_Tfidf.shape[1])])
     test_df["label"] = y_test
 
     return train_df, test_df
@@ -56,8 +56,8 @@ def apply_bag_of_words(train, test, vectorizer):
 def save_features(train_df, test_df, output_dir: str = DATA_PATH_FEATURES):
     import os
     os.makedirs(output_dir, exist_ok=True)
-    train_df.to_csv(os.path.join(output_dir, "train_bow.csv"), index=False)
-    test_df.to_csv(os.path.join(output_dir, "test_bow.csv"), index=False)
+    train_df.to_csv(os.path.join(output_dir, "train_tfidf.csv"), index=False)
+    test_df.to_csv(os.path.join(output_dir, "test_tfidf.csv"), index=False)
 
 
 def main():
@@ -67,8 +67,8 @@ def main():
     train_data, test_data = load_processed_data()
     logger.info("Loaded processed data with %d rows each", len(train_data), len(test_data))
 
-    vectorizer = CountVectorizer(max_features=max_features)
-    train_df, test_df = apply_bag_of_words(train_data, test_data, vectorizer)
+    vectorizer = TfidfVectorizer(max_features=max_features)
+    train_df, test_df = apply_Tfidf(train_data, test_data, vectorizer)
     save_features(train_df, test_df)
 
     logger.info("Feature engineering completed successfully")
