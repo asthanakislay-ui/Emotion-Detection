@@ -1,0 +1,3 @@
+## Why is data versioning important?
+
+data versioning is important in the sense of reproducing the model specific data that we have worked on with a perticular model to have that data accessible when retraining to get the previous results. We cannot expect the same results while performing tasks on a completely different data from what it was perviously. This is essentially an experimental setup where we not only track which model works best for the task but also the specific data that it gives us the best/required results, this is the reproducability requirement so that we get accurate results everytime.
